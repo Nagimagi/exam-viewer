@@ -1,0 +1,9 @@
+node_modules/
+tools/.cache/
+.DS_Store
+Thumbs.db
+
+# Scraped exam banks belong to their publishers. Keep them out of the public
+# repo unless you have the right to redistribute them.
+data/exams/*.json
+!data/exams/sample-*.json

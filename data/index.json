@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12T16:11:28.186Z",
+  "exams": [
+    {
+      "id": "ai-103",
+      "file": "exams/ai-103.json",
+      "code": "AI-103",
+      "provider": "Microsoft",
+      "title": {
+        "en": "AI-103 Developing AI Apps and Agents on Azure",
+        "zh": ""
+      },
+      "questionCount": 10,
+      "caseStudyCount": 1,
+      "scrapedAt": "2026-12-12T16:09:36.796Z"
+    },
+    {
+      "id": "sample-ai-103",
+      "file": "exams/sample-ai-103.json",
+      "code": "AI-103",
+      "provider": "Microsoft",
+      "title": {
+        "en": "AI-103 sample set — case study + bilingual demo",
+        "zh": "AI-103 示例题库 — 案例研究与中英双语演示"
+      },
+      "questionCount": 6,
+      "caseStudyCount": 1,
+      "scrapedAt": "2026-12-12T00:00:00.000Z"
+    }
+  ]
+}

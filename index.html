@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ExamViewer · 题库查看器</title>
+  <meta name="description" content="ExamViewer - 可自托管的题库查看器：案例研究、中英双语、练习模式，静态部署到 GitHub Pages。" />
+  <meta name="theme-color" content="#010102" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="ExamViewer 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">ExamViewer</span>
+    </a>
+
+    <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+
+    <div class="topbar-actions">
+      <div class="seg" id="lang-control" role="group" aria-label="语言">
+        <button type="button" class="seg-btn" data-lang="en" title="English">EN</button>
+        <button type="button" class="seg-btn" data-lang="zh" title="中文">中</button>
+        <button type="button" class="seg-btn" data-lang="both" title="中英对照">双语</button>
+      </div>
+      <button type="button" class="icon-btn" id="btn-theme" title="切换主题 (T)" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v2m0 14v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M3 12h2m14 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+      </button>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-import">导入题库</button>
+      <button type="button" class="icon-btn" id="btn-help" title="快捷键与帮助" aria-label="帮助">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M9.6 9.2a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.4v.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" class="view" aria-live="polite"></main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog id="import-dialog" class="dialog">
+    <form method="dialog" class="dialog-body" id="import-form">
+      <header class="dialog-head">
+        <h2>导入题库</h2>
+        <button class="icon-btn" value="cancel" aria-label="关闭" type="submit">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <p class="muted small">
+        题库文件是一个 JSON（schema v1）。可以拖入本地文件，或填写可公开访问的 URL。
+        导入的题库只保存在当前浏览器的 localStorage 中。
+      </p>
+      <label class="field">
+        <span class="field-label">题库 URL</span>
+        <input class="input" id="import-url" type="url" placeholder="https://example.com/ai-103.json" spellcheck="false" />
+      </label>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="import-file" accept="application/json,.json" hidden />
+        <span>把 JSON 文件拖到这里，或</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-pick-file">选择文件</button>
+      </div>
+      <p class="form-error" id="import-error" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="btn-clear-imports">清空已导入题库</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-outline" value="cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-do-import">导入</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <header class="dialog-head">
+        <h2>快捷键</h2>
+        <button class="icon-btn" value="cancel" aria-label="关闭" type="submit">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <dl class="kbd-list">
+        <dt><kbd>1</kbd> – <kbd>9</kbd></dt><dd>选择选项 A–I</dd>
+        <dt><kbd>Enter</kbd></dt><dd>提交答案 / 下一题</dd>
+        <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>下一题 / 上一题</dd>
+        <dt><kbd>F</kbd></dt><dd>标记本题</dd>
+        <dt><kbd>L</kbd></dt><dd>切换当前题语言（英 / 中 / 双语）</dd>
+        <dt><kbd>T</kbd></dt><dd>切换明暗主题</dd>
+        <dt><kbd>C</kbd></dt><dd>折叠 / 展开案例研究</dd>
+        <dt><kbd>?</kbd></dt><dd>打开本帮助</dd>
+      </dl>
+      <p class="muted small">
+        进度、标记、笔记与语言偏好保存在浏览器本地。题库文件本身不包含任何个人数据。
+      </p>
+      <footer class="dialog-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-outline" value="cancel">关闭</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

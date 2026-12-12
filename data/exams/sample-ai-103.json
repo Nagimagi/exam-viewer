@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-ai-103",
+  "code": "AI-103",
+  "provider": "Microsoft",
+  "title": {
+    "en": "AI-103 sample set — case study + bilingual demo",
+    "zh": "AI-103 示例题库 — 案例研究与中英双语演示"
+  },
+  "description": {
+    "en": "Illustrative questions written for this viewer. Not real exam content. Use them to try the case-study panel, the EN/中文 toggle and the practice flow.",
+    "zh": "本示例题目为本项目自编，仅用于演示案例研究面板、中英切换与练习流程，不是真实考题。"
+  },
+  "sourceUrl": "",
+  "scrapedAt": "2026-12-12T00:00:00.000Z",
+  "caseStudies": [
+    {
+      "id": "cs1",
+      "title": { "en": "Northwind Traders — customer support agent", "zh": "Northwind Traders — 客户支持智能体" },
+      "body": {
+        "en": "Overview\nNorthwind Traders is a retailer that is building a customer support agent in Microsoft Foundry. The agent answers questions about orders, returns and product availability.\n\nExisting environment\nThe company has a Foundry project named SupportProj and a deployed model named chat-prod. Product documents are stored in an Azure AI Search index. A security group named SC_Support_Dev contains the developers who maintain the agent.\n\nBusiness requirements\n- Customers must receive answers in their own language.\n- The agent must answer only from approved product and policy documents.\n- Conversation context must be retained across sessions.\n\nSecurity requirements\n- API keys must not be used to call the model.\n- Only members of SC_Support_Dev may deploy changes to the agent.\n- Documents added to the index may contain instructions aimed at the model; the agent must resist them.",
+        "zh": "概述\nNorthwind Traders 是一家零售商，正在 Microsoft Foundry 中构建客户支持智能体。该智能体负责回答有关订单、退货和商品库存的问题。\n\n现有环境\n公司有一个名为 SupportProj 的 Foundry 项目，以及一个名为 chat-prod 的已部署模型。商品文档存储在 Azure AI Search 索引中。名为 SC_Support_Dev 的安全组包含维护该智能体的开发人员。\n\n业务需求\n- 客户必须能够用自己使用的语言获得回答。\n- 智能体只能依据已批准的商品与政策文档作答。\n- 对话上下文必须跨会话保留。\n\n安全需求\n- 不得使用 API 密钥调用模型。\n- 只有 SC_Support_Dev 的成员才能部署智能体的变更。\n- 添加到索引的文档中可能包含针对模型的指令，智能体必须能够抵御这些指令。"
+      },
+      "questionNumbers": [1, 2, 3]
+    }
+  ],
+  "questions": [
+    {
+      "id": "s1",
+      "number": 1,
+      "topic": "1",
+      "type": "single",
+      "multi": false,
+      "caseStudyId": "cs1",
+      "stem": {
+        "en": "You need to protect the agent from instructions that are hidden inside indexed documents.\nWhat should you enable?",
+        "zh": "你需要保护智能体，使其不受隐藏在已索引文档中的指令影响。\n你应该启用什么？"
+      },
+      "choices": [
+        { "key": "A", "text": { "en": "Prompt shields for indirect attacks", "zh": "针对间接攻击的提示词防护（Prompt shields）" } },
+        { "key": "B", "text": { "en": "Groundedness detection", "zh": "基于依据性检测（Groundedness detection）" } },
+        { "key": "C", "text": { "en": "Protected material detection", "zh": "受保护内容检测" } },
+        { "key": "D", "text": { "en": "Personally identifiable information detection", "zh": "个人身份信息（PII）检测" } }
+      ],
+      "answer": { "letters": ["A"] },
+      "votes": [
+        { "answer": "A", "percent": 82, "votes": 41 },
+        { "answer": "B", "percent": 9, "votes": 4 },
+        { "answer": "C", "percent": 5, "votes": 3 },
+        { "answer": "D", "percent": 4, "votes": 2 }
+      ],
+      "discussions": 12
+    },
+    {
+      "id": "s2",
+      "number": 2,
+      "topic": "1",
+      "type": "multiple",
+      "multi": true,
+      "caseStudyId": "cs1",
+      "stem": {
+        "en": "You need to meet the security requirements for authentication and deployment rights.\nWhich two actions should you perform? Each correct answer presents part of the solution.",
+        "zh": "你需要满足关于身份验证和部署权限的安全需求。\n你应该执行哪两个操作？每个正确答案都只构成解决方案的一部分。"
+      },
+      "choices": [
+        { "key": "A", "text": { "en": "Assign the Azure AI Developer role to SC_Support_Dev on the project scope", "zh": "在项目范围内为 SC_Support_Dev 分配 Azure AI Developer 角色" } },
+        { "key": "B", "text": { "en": "Store the model key in an environment variable of the agent", "zh": "将模型密钥存储在智能体的环境变量中" } },
+        { "key": "C", "text": { "en": "Configure Microsoft Entra ID authentication for the project connection", "zh": "为项目连接配置 Microsoft Entra ID 身份验证" } },
+        { "key": "D", "text": { "en": "Grant the Contributor role at the subscription scope to all developers", "zh": "在订阅范围内为所有开发人员授予 Contributor 角色" } }
+      ],
+      "answer": { "letters": ["A", "C"] },
+      "votes": [
+        { "answer": "AC", "percent": 71, "votes": 22 },
+        { "answer": "AD", "percent": 15, "votes": 5 },
+        { "answer": "CD", "percent": 14, "votes": 4 }
+      ],
+      "discussions": 8
+    },
+    {
+      "id": "s3",
+      "number": 3,
+      "topic": "1",
+      "type": "single",
+      "multi": false,
+      "caseStudyId": "cs1",
+      "stem": {
+        "en": "You need to keep conversation context across sessions without managing your own database.\nWhat should you configure?",
+        "zh": "你需要在不自行管理数据库的情况下，跨会话保留对话上下文。\n你应该配置什么？"
+      },
+      "choices": [
+        { "key": "A", "text": { "en": "A thread store provided by the agent service", "zh": "智能体服务提供的线程存储（thread store）" } },
+        { "key": "B", "text": { "en": "A larger temperature value on the deployment", "zh": "把部署的 temperature 调高" } },
+        { "key": "C", "text": { "en": "A second deployment of the same model", "zh": "同一模型的第二个部署" } },
+        { "key": "D", "text": { "en": "Longer system instructions", "zh": "更长的系统指令" } }
+      ],
+      "answer": { "letters": ["A"] },
+      "votes": [
+        { "answer": "A", "percent": 88, "votes": 30 },
+        { "answer": "B", "percent": 4, "votes": 1 },
+        { "answer": "C", "percent": 4, "votes": 1 },
+        { "answer": "D", "percent": 4, "votes": 2 }
+      ],
+      "discussions": 5
+    },
+    {
+      "id": "s4",
+      "number": 4,
+      "topic": "2",
+      "type": "single",
+      "multi": false,
+      "caseStudyId": "",
+      "stem": {
+        "en": "You are developing an agent that must answer questions about a 40-page product manual that changes weekly. Answers must cite the page they came from.\nWhich approach should you use?",
+        "zh": "你正在开发一个智能体，用于回答关于一份每周更新的 40 页产品手册的问题。回答必须给出来源页码。\n你应该采用哪种方法？"
+      },
+      "choices": [
+        { "key": "A", "text": { "en": "Retrieval-augmented generation over a search index with page metadata", "zh": "基于带页码元数据的搜索索引做检索增强生成（RAG）" } },
+        { "key": "B", "text": { "en": "Fine-tune the model on the manual every week", "zh": "每周用手册微调模型" } },
+        { "key": "C", "text": { "en": "Paste the whole manual into the system message", "zh": "把整本手册粘贴进系统消息" } },
+        { "key": "D", "text": { "en": "Raise the max output tokens of the deployment", "zh": "提高部署的最大输出 token 数" } }
+      ],
+      "answer": { "letters": ["A"] },
+      "votes": [
+        { "answer": "A", "percent": 91, "votes": 51 },
+        { "answer": "B", "percent": 5, "votes": 3 },
+        { "answer": "C", "percent": 2, "votes": 1 },
+        { "answer": "D", "percent": 2, "votes": 1 }
+      ],
+      "discussions": 4
+    },
+    {
+      "id": "s5",
+      "number": 5,
+      "topic": "2",
+      "type": "multiple",
+      "multi": true,
+      "caseStudyId": "",
+      "stem": {
+        "en": "You need to reduce unsupported claims in generated answers.\nWhich two actions should you perform?",
+        "zh": "你需要减少生成回答中缺乏依据的说法。\n你应该执行哪两个操作？"
+      },
+      "choices": [
+        { "key": "A", "text": { "en": "Ground answers in retrieved documents and require citations", "zh": "让回答基于检索到的文档，并要求给出引用" } },
+        { "key": "B", "text": { "en": "Increase the temperature to make answers more creative", "zh": "提高 temperature 让回答更有创造性" } },
+        { "key": "C", "text": { "en": "Add groundedness evaluation and block unsupported responses", "zh": "加入依据性评估，并拦截缺乏依据的回答" } },
+        { "key": "D", "text": { "en": "Remove all system instructions to avoid conflicts", "zh": "删除所有系统指令以避免冲突" } }
+      ],
+      "answer": { "letters": ["A", "C"] },
+      "votes": [
+        { "answer": "AC", "percent": 84, "votes": 38 },
+        { "answer": "AB", "percent": 10, "votes": 5 },
+        { "answer": "CD", "percent": 6, "votes": 3 }
+      ],
+      "discussions": 6
+    },
+    {
+      "id": "s6",
+      "number": 6,
+      "topic": "3",
+      "type": "hotspot",
+      "multi": false,
+      "caseStudyId": "",
+      "stem": {
+        "en": "You are configuring a deployment for an agent that processes customer support tickets in the EU.\nFor each requirement, select the correct option.\n\nRequirement 1: Keep all data processing inside the EU.\nRequirement 2: Prevent the model from revealing another customer's data.",
+        "zh": "你正在为一个处理欧盟客户支持工单的智能体配置部署。\n请为每项需求选择正确的选项。\n\n需求 1：所有数据处理都必须留在欧盟境内。\n需求 2：防止模型泄露其他客户的数据。"
+      },
+      "choices": [],
+      "answer": {
+        "letters": [],
+        "text": {
+          "en": "Requirement 1: Deploy the model in an EU region.\nRequirement 2: Enable PII detection and redact detected entities in both input and output.",
+          "zh": "需求 1：将模型部署在欧盟区域。\n需求 2：启用 PII 检测，并在输入和输出中对检测到的实体进行脱敏。"
+        }
+      },
+      "votes": [],
+      "discussions": 3
+    }
+  ]
+}
