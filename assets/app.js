@@ -488,6 +488,7 @@ function renderQuestionPage(view) {
 
     <section class="practice-main">
       <div class="q-head">
+        <a class="icon-btn mobile-back" href="#/e/${encodeURIComponent(exam.id)}" title="返回题目列表" aria-label="返回题目列表">←</a>
         <span class="q-index">QUESTION ${q.number} / ${exam.questions.length}</span>
         ${q.topic ? `<span class="badge">Topic ${escapeHtml(q.topic)}</span>` : ''}
         <span class="badge">${escapeHtml(typeLabel(q))}</span>

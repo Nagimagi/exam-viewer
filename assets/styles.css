@@ -427,6 +427,8 @@ kbd {
 .error-box code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
 
 /* ---------- responsive ---------- */
+.mobile-back { display: none; margin-right: -2px; }
+
 @media (max-width: 1024px) {
   .practice { grid-template-columns: 1fr; }
   .practice-side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -445,7 +447,12 @@ kbd {
   .case-note { display: none; }
   .case-title { max-width: 16ch; }
   .case-body { max-height: 300px; }
+  .side-scroll { max-height: 112px; }
+  .qgrid { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; }
+  .qcell { height: 34px; font-size: 12px; }
+  .mobile-back { display: inline-grid; }
 }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
