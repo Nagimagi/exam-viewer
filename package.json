@@ -10,6 +10,7 @@
     "scrape": "node tools/scrape.mjs --exam microsoft/ai-103 --pages all",
     "translate": "node tools/translate.mjs data/exams/ai-103.json",
     "build": "node tools/build-index.mjs",
+    "import:mirror": "node tools/import-mirror.mjs",
     "refresh": "node tools/scrape.mjs --exam microsoft/ai-103 --pages all && node tools/translate.mjs data/exams/ai-103.json && node tools/build-index.mjs"
   },
   "engines": {

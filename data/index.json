@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T16:11:28.186Z",
+  "updatedAt": "2026-12-12T16:20:58.841Z",
   "exams": [
+    {
+      "id": "ai-103-zh-reference",
+      "file": "exams/ai-103-zh-reference.json",
+      "code": "AI-103",
+      "provider": "Microsoft",
+      "title": {
+        "en": "AI-103 Chinese reference set",
+        "zh": "AI-103 中文参考题库"
+      },
+      "questionCount": 161,
+      "caseStudyCount": 0,
+      "scrapedAt": "2026-12-12T16:20:58.744Z"
+    },
     {
       "id": "ai-103",
       "file": "exams/ai-103.json",

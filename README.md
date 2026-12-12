@@ -100,6 +100,24 @@ node tools/scrape.mjs --exam microsoft/ai-103 --pages all --cookie-file .\cookie
 node tools/build-index.mjs
 ```
 
+## 中文参考题库（离线备用）
+
+参考站点 `exam.cybervoidstar.com` 公开了一份 161 题的中文题库（含答案，但**不含案例研究正文**）。如果只想先有中文题可刷：
+
+```powershell
+node tools/import-mirror.mjs
+node tools/build-index.mjs
+```
+
+会在本地生成 `data/exams/ai-103-zh-reference.json`，与 ExamTopics 那份互不覆盖：
+
+| 文件 | 内容 | 案例研究 | 语言 |
+| --- | --- | --- | --- |
+| `ai-103.json` | ExamTopics 第 1 页，10 题 | ✅ 完整 | 英文（可用 `translate.mjs` 补中文） |
+| `ai-103-zh-reference.json` | 参考站点，161 题 | ❌ 源数据没有 | 中文题干 + 英文选项 |
+
+两个文件默认都不进公开仓库（见 `.gitignore`）。
+
 ## 翻译成中文
 
 `translate.mjs` 只翻译缺失的 `zh`，结果按文本哈希缓存在 `tools/.cache/translations.json`，可以随时中断重跑。
