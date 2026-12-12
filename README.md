@@ -59,6 +59,24 @@ node tools/serve.mjs          # http://127.0.0.1:5173
 npm test        # 解析器单元测试（node:test，无依赖）
 ```
 
+## 从 PDF 导入全部题目（推荐）
+
+仓库不附带题库文件。如果你有打印版的题库 PDF（例如 `AI-103 187题.pdf`），把它放到 `data/exams/` 下：
+
+```powershell
+npm install                                   # 安装 pdfjs-dist
+node tools/import-pdf.mjs "data/exams/AI-103 187题.pdf"
+node tools/build-index.mjs
+```
+
+脚本会：
+
+- 解析 5 个 section、5 个 testlet 案例研究、187 道题，保留 `Explanation/Reference` 解析；
+- 把 hotspot / drag & drop 的答案区域截图抽成 PNG（`data/exams/ai-103-assets/`）：未作答的那张放进题干，选中答案的那张放进答案；
+- 没有字母答案的题，用解析里的 `Box N:` / `Step N:` 还原参考答案。
+
+`--no-images` 跳过截图提取，`--text <file>` 复用已提取的文本（`tools/extract-pdf.mjs` 可单独导出文本）。
+
 ## 抓取新题
 
 ```powershell
@@ -187,13 +205,14 @@ node tools/build-index.mjs
       "multi": false,
       "caseStudyId": "cs1",       // 空字符串表示独立题
       "stem": { "en": "...", "zh": "..." },
+      "explanation": { "en": "...", "zh": "..." },
       "choices": [
         { "key": "A", "text": { "en": "...", "zh": "..." } }
       ],
       "answer": {
         "letters": ["B"],         // 无 letter 时用 text
         "text": { "en": "", "zh": "" },
-        "images": []
+        "images": ["data/exams/ai-103-assets/fig-002.png"]
       },
       "votes": [ { "answer": "B", "percent": 50, "votes": 16 } ]
     }

@@ -125,7 +125,7 @@ export function sanitizeMarkup(html) {
       const alt = /\balt\s*=\s*["']([^"']*)["']/i.exec(attrs)?.[1] || '';
       const width = /\bwidth\s*=\s*["']?(\d+)["']?/i.exec(attrs)?.[1] || '';
       const height = /\bheight\s*=\s*["']?(\d+)["']?/i.exec(attrs)?.[1] || '';
-      if (!/^https?:\/\//i.test(src) && !/^data:image\//i.test(src)) return '';
+      if (!/^https?:\/\//i.test(src) && !/^data:image\//i.test(src) && !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(src)) return '';
       const dimension = `${width ? ` width="${width}"` : ''}${height ? ` height="${height}"` : ''}`;
       return `<img src="${src.replace(/"/g, '&quot;')}" alt="${alt.replace(/"/g, '&quot;')}"${dimension}>`;
     }

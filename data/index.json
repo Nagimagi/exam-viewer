@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T16:20:58.841Z",
+  "updatedAt": "2026-12-12T16:28:38.960Z",
   "exams": [
+    {
+      "id": "ai-103",
+      "file": "exams/ai-103.json",
+      "code": "AI-103",
+      "provider": "Microsoft",
+      "title": {
+        "en": "AI-103 Developing AI Apps and Agents on Azure",
+        "zh": ""
+      },
+      "questionCount": 187,
+      "caseStudyCount": 5,
+      "scrapedAt": "2026-12-12T16:28:38.856Z"
+    },
     {
       "id": "ai-103-zh-reference",
       "file": "exams/ai-103-zh-reference.json",
@@ -14,19 +27,6 @@
       "questionCount": 161,
       "caseStudyCount": 0,
       "scrapedAt": "2026-12-12T16:20:58.744Z"
-    },
-    {
-      "id": "ai-103",
-      "file": "exams/ai-103.json",
-      "code": "AI-103",
-      "provider": "Microsoft",
-      "title": {
-        "en": "AI-103 Developing AI Apps and Agents on Azure",
-        "zh": ""
-      },
-      "questionCount": 10,
-      "caseStudyCount": 1,
-      "scrapedAt": "2026-12-12T16:09:36.796Z"
     },
     {
       "id": "sample-ai-103",

@@ -368,6 +368,9 @@ h1, h2, h3 { letter-spacing: -0.01em; font-weight: 600; }
 .vote-track { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
 .vote-track > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .vote-pct { text-align: right; color: var(--ink-subtle); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.explanation { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.explanation .section-label { margin-bottom: 6px; }
+.explanation .answer-body { color: var(--ink-muted); }
 
 .q-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 

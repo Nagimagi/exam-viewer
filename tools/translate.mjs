@@ -265,6 +265,7 @@ async function run() {
   }
   for (const q of exam.questions || []) {
     q.stem = blockOf(q.stem);
+    q.explanation = blockOf(q.explanation);
     for (const c of q.choices || []) c.text = blockOf(c.text);
     q.answer = q.answer || {};
     q.answer.text = blockOf(q.answer.text);
@@ -293,6 +294,7 @@ async function run() {
     await ensureBlock(q.stem, `q${q.number} stem`);
     for (const c of q.choices || []) await ensureBlock(c.text, `q${q.number} choice ${c.key}`);
     await ensureBlock(q.answer?.text, `q${q.number} answer`);
+    await ensureBlock(q.explanation, `q${q.number} explanation`);
     if (stats.translated > before) console.log(`  q${q.number}: translated`);
     if (processed % 10 === 0) {
       await saveCache();

@@ -7,3 +7,5 @@ Thumbs.db
 # repo unless you have the right to redistribute them.
 data/exams/*.json
 !data/exams/sample-*.json
+data/exams/*-assets/
+data/exams/*.pdf

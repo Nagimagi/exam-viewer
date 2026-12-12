@@ -89,6 +89,7 @@ function isSafeUrl(url, { image = false } = {}) {
   const v = String(url).trim();
   if (/^https?:\/\//i.test(v)) return true;
   if (image && /^data:image\//i.test(v)) return true;
+  if (image && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(v) && !v.includes('..')) return true;
   return false;
 }
 
@@ -199,6 +200,7 @@ function normalizeQuestion(raw, index) {
     multi: Boolean(raw.multi ?? letters.length > 1),
     caseStudyId: raw.caseStudyId ? String(raw.caseStudyId) : '',
     stem: blockOf(raw.stem),
+    explanation: blockOf(raw.explanation),
     choices,
     answer: {
       letters,
@@ -605,6 +607,11 @@ function renderAnswer(q, p, lang) {
       ? '<span class="badge badge-ok">回答正确</span>'
       : '<span class="badge badge-danger">回答错误</span>';
 
+  const explanation = blockOf(q.explanation);
+  const explanationHtml = (explanation.en || explanation.zh)
+    ? `<div class="explanation"><div class="section-label">解析 · Explanation</div><div class="answer-body">${renderBlock(q.explanation, lang)}</div></div>`
+    : '';
+
   const mine = p.selected.length
     ? `<div class="small muted" style="margin-top:8px">你的选择：<span class="mono">${escapeHtml(p.selected.join(' '))}</span></div>`
     : '';
@@ -618,6 +625,7 @@ function renderAnswer(q, p, lang) {
     <div class="answer-body">${showBody ? answerText + images : ''}</div>
     ${mine}
     ${votes}
+    ${explanationHtml}
   </div>`;
 }
 
