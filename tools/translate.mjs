@@ -7,10 +7,12 @@
  *   node tools/translate.mjs data/exams/ai-103.json --force --limit 20
  *
  * Engines
- *   google   translate.googleapis.com (no key, may be unreachable in some networks)
- *   openai   any OpenAI-compatible /chat/completions endpoint
- *            OPENAI_API_KEY, OPENAI_BASE_URL (default https://api.openai.com/v1),
- *            TRANSLATE_MODEL (default gpt-4o-mini)
+ *   google     translate.googleapis.com (no key, may be unreachable in some networks)
+ *   openai     any OpenAI-compatible /chat/completions endpoint
+ *              OPENAI_API_KEY, OPENAI_BASE_URL (default https://api.openai.com/v1),
+ *              TRANSLATE_MODEL (default gpt-4o-mini)
+ *   mymemory   api.mymemory.translated.net free tier (500 byte requests, daily quota);
+ *              re-run the next day to continue, finished chunks are cached
  *
  * Results are cached in tools/.cache/translations.json, so re-runs only pay for
  * the blocks that changed.
@@ -58,6 +60,38 @@ export async function translateHtmlWith(html, translateBatch) {
   return tokens.join('');
 }
 
+/* --------------------------------------------------------------- chunking */
+
+const MYMEMORY_LIMIT = 480;
+
+/**
+ * Split text into pieces of at most `size` characters without breaking words,
+ * preferring sentence boundaries. Used by the MyMemory engine, whose endpoint
+ * rejects queries longer than 500 characters.
+ */
+export function chunkText(text, size = MYMEMORY_LIMIT) {
+  const chunks = [];
+  let current = '';
+  const flush = () => { if (current.trim()) chunks.push(current); current = ''; };
+  const addWords = (sentence) => {
+    for (const word of sentence.split(/\s+/)) {
+      if (!current) { current = word; continue; }
+      if (current.length + 1 + word.length <= size) { current += ` ${word}`; continue; }
+      flush();
+      current = word;
+    }
+  };
+  for (const sentence of String(text).split(/(?<=[.!?])\s+/)) {
+    if (!sentence.trim()) continue;
+    if (sentence.length > size) { flush(); addWords(sentence); continue; }
+    if (current.length + 1 + sentence.length <= size) { current = current ? `${current} ${sentence}` : sentence; continue; }
+    flush();
+    current = sentence;
+  }
+  flush();
+  return chunks;
+}
+
 /* ------------------------------------------------------------------- cli */
 
 function parseArgs(argv) {
@@ -76,11 +110,14 @@ function parseArgs(argv) {
 function usage() {
   console.log(`Usage: node tools/translate.mjs <data/exams/*.json> [options]
 
-  --engine <google|openai|none>   default: openai when OPENAI_API_KEY is set, else google
+  --engine <google|openai|mymemory|none>   default: openai when OPENAI_API_KEY is set, else google
   --model <name>                  OpenAI-compatible model (env TRANSLATE_MODEL)
   --base-url <url>                OpenAI-compatible base URL (env OPENAI_BASE_URL)
   --api-key <key>                 API key (env OPENAI_API_KEY)
   --target <lang>                 Target language (default zh-CN)
+  --fields <list>                 Which blocks to fill: stem,choices,answer,explanation,caseStudies
+                                  (default all; e.g. --fields stem,choices to skip long explanations)
+  --budget <chars>                Stop after translating this many source characters
   --force                         Re-translate blocks that already have zh
   --limit <n>                     Stop after n questions
   --dry-run                       Only report missing translations
@@ -103,13 +140,22 @@ async function run() {
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  class StopTranslation extends Error {}
+
   let cache = {};
   try {
     cache = JSON.parse(await readFile(CACHE_FILE, 'utf8'));
   } catch { cache = {}; }
 
   const cacheKey = (text) => createHash('sha1').update(`${engine}|${target}|${text}`).digest('hex');
-  const stats = { blocks: 0, translated: 0, cached: 0, failed: 0 };
+  const stats = { blocks: 0, translated: 0, cached: 0, failed: 0, chars: 0 };
+  const budget = Number(args.budget) || 0;
+  const fields = String(args.fields || 'caseStudies,stem,choices,answer,explanation')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const want = (name) => fields.includes(name);
+  let stopReason = '';
 
   async function googleTranslate(text) {
     const q = encodeURIComponent(text);
@@ -164,24 +210,72 @@ async function run() {
     const key = cacheKey(text);
     if (cache[key]) { stats.cached += 1; return cache[key]; }
 
+    const translate = engine === 'mymemory' ? mymemoryTranslate : googleTranslate;
+    let lastError;
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       try {
-        const out = await googleTranslate(text);
+        const out = await translate(text);
         if (!out || !out.trim()) throw new Error('empty translation');
         cache[key] = out;
         stats.translated += 1;
-        await sleep(120);
+        await sleep(engine === 'mymemory' ? 1200 : 120);
         return out;
       } catch (err) {
-        if (attempt === 3) throw err;
+        if (err instanceof StopTranslation) throw err;
+        lastError = err;
+        if (attempt === 3) break;
         await sleep(attempt * 1500);
       }
     }
-    throw new Error('unreachable');
+    throw lastError;
+  }
+
+  /* ---------------------------------------------------------- mymemory */
+
+  const decodeEntities = (value) => String(value)
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+  async function mymemoryChunk(chunk) {
+    if (budget && stats.chars + chunk.length > budget) {
+      throw new StopTranslation(`character budget of ${budget} reached`);
+    }
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(`en|${target}`)}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(30_000) });
+    if (res.status === 429) throw new StopTranslation('daily quota reached (HTTP 429)');
+    if (!res.ok) throw new Error(`mymemory HTTP ${res.status}`);
+    const data = await res.json();
+    const detail = String(data?.responseDetails || '');
+    const translated = decodeEntities(data?.responseData?.translatedText || '');
+    if (/MYMEMORY WARNING|QUOTA/i.test(translated) || /MYMEMORY WARNING|QUOTA/i.test(detail)) {
+      throw new StopTranslation('daily quota reached (MyMemory free limit)');
+    }
+    if (data?.quotaFinished) throw new StopTranslation('daily quota reached (quotaFinished)');
+    if (data?.responseStatus !== 200) throw new Error(`mymemory ${data?.responseStatus}: ${detail.slice(0, 120)}`);
+    if (!translated.trim()) throw new Error('empty translation');
+    stats.chars += chunk.length;
+    return translated;
+  }
+
+  /** Translate line by line so headings and paragraph breaks survive. */
+  async function mymemoryTranslate(text) {
+    const lines = String(text).split('\n');
+    const out = [];
+    for (const line of lines) {
+      if (!/[A-Za-z]/.test(line)) { out.push(line); continue; }
+      const pieces = [];
+      for (const chunk of chunkText(line)) pieces.push(await mymemoryChunk(chunk));
+      out.push(pieces.join(' '));
+    }
+    return out.join('\n');
   }
 
   async function translateHtml(html) {
-    if (engine === 'google') {
+    if (engine !== 'openai') {
       return translateHtmlWith(html, async (texts) => {
         const out = [];
         for (const t of texts) out.push(await translateSegment(t));
@@ -224,11 +318,17 @@ async function run() {
     if (!block || typeof block !== 'object') return;
     if (!block.en || !String(block.en).trim()) return;
     if (block.zh && !force) return;
+    if (!dryRun && engine !== 'none' && stopReason) return;
     stats.blocks += 1;
     if (dryRun || engine === 'none') return;
     try {
       block.zh = await translateHtml(String(block.en));
     } catch (err) {
+      if (err instanceof StopTranslation) {
+        stopReason = err.message;
+        console.warn(`  ! stopping: ${err.message}`);
+        return;
+      }
       stats.failed += 1;
       console.warn(`  ! ${label}: ${err.message}`);
     }
@@ -238,6 +338,15 @@ async function run() {
   if (engine === 'openai' && !apiKey) {
     console.error('OPENAI_API_KEY is missing.');
     process.exit(1);
+  }
+
+  if (!['google', 'openai', 'mymemory', 'none'].includes(engine)) {
+    console.error(`Unknown engine "${engine}". Use google, openai, mymemory or none.`);
+    process.exit(1);
+  }
+
+  if (!dryRun && engine === 'mymemory') {
+    console.log('MyMemory: 480 characters per request, daily quota is shared per IP.');
   }
 
   if (!dryRun && engine === 'google') {
@@ -276,25 +385,31 @@ async function run() {
     await ensureBlock(exam.description, 'description');
   }
 
-  for (const cs of exam.caseStudies || []) {
-    await ensureBlock(cs.title, `${cs.id} title`);
-    await ensureBlock(cs.body, `${cs.id} body`);
-  }
-
   const saveCache = async () => {
     await mkdir(path.dirname(CACHE_FILE), { recursive: true });
     await writeFile(CACHE_FILE, JSON.stringify(cache, null, 0), 'utf8');
   };
+
+  for (const cs of exam.caseStudies || []) {
+    if (want('caseStudies')) {
+      await ensureBlock(cs.title, `${cs.id} title`);
+      await ensureBlock(cs.body, `${cs.id} body`);
+    }
+    if (!dryRun && engine !== 'none') {
+      await saveCache();
+      await writeFile(examPath, `${JSON.stringify(exam, null, 2)}\n`, 'utf8');
+    }
+  }
 
   let processed = 0;
   for (const q of exam.questions || []) {
     if (processed >= limit) break;
     processed += 1;
     const before = stats.translated;
-    await ensureBlock(q.stem, `q${q.number} stem`);
-    for (const c of q.choices || []) await ensureBlock(c.text, `q${q.number} choice ${c.key}`);
-    await ensureBlock(q.answer?.text, `q${q.number} answer`);
-    await ensureBlock(q.explanation, `q${q.number} explanation`);
+    if (want('stem')) await ensureBlock(q.stem, `q${q.number} stem`);
+    if (want('choices')) for (const c of q.choices || []) await ensureBlock(c.text, `q${q.number} choice ${c.key}`);
+    if (want('answer')) await ensureBlock(q.answer?.text, `q${q.number} answer`);
+    if (want('explanation')) await ensureBlock(q.explanation, `q${q.number} explanation`);
     if (stats.translated > before) console.log(`  q${q.number}: translated`);
     if (processed % 10 === 0) {
       await saveCache();
@@ -317,7 +432,12 @@ async function run() {
 
   console.log('');
   console.log(`Blocks: ${stats.blocks} · translated: ${stats.translated} · cache hits: ${stats.cached} · failed: ${stats.failed}`);
+  if (engine === 'mymemory') console.log(`Source characters sent this run: ${stats.chars}`);
   console.log(`Questions without zh: ${remaining}`);
+  if (stopReason) {
+    console.log(`Stopped early: ${stopReason}`);
+    console.log('Finished chunks are cached, so running the same command again resumes where this run ended.');
+  }
   if (dryRun) console.log('Dry run: nothing written.');
   if (stats.failed && !stats.translated) process.exitCode = 1;
 }

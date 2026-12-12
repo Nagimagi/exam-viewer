@@ -39,10 +39,13 @@ examviewer/
 │     └─ sample-ai-103.json # 自编示例题库
 ├─ tools/
 │  ├─ scrape.mjs            # ExamTopics → JSON（支持分页 / cookie / 缓存）
-│  ├─ translate.mjs         # 填充 zh 字段（Google 或任意 OpenAI 兼容接口）
+│  ├─ import-pdf.mjs        # PDF → JSON（题目/案例/解析/截图）
+│  ├─ import-mirror.mjs     # 参考站点中文题库 → JSON
+│  ├─ merge-zh.mjs          # 把参考题库的中文合并进 PDF 题库
+│  ├─ translate.mjs         # 填充 zh 字段（Google / OpenAI 兼容 / MyMemory）
 │  ├─ build-index.mjs       # 重建 data/index.json
 │  ├─ serve.mjs             # 本地静态服务器
-│  └─ lib/                  # HTML/文本解析（零依赖）
+│  └─ lib/                  # HTML/文本/PDF 解析（零依赖）
 └─ .github/workflows/pages.yml
 ```
 
@@ -120,18 +123,25 @@ node tools/build-index.mjs
 
 ## 中文参考题库（离线备用）
 
-参考站点 `exam.cybervoidstar.com` 公开了一份 161 题的中文题库（含答案，但**不含案例研究正文**）。如果只想先有中文题可刷：
+参考站点 `exam.cybervoidstar.com` 公开了一份 161 题的中文题库（含答案，但**不含案例研究正文**）。除了单独导入，还可以把它的中文按题合并进 PDF 题库：
 
 ```powershell
-node tools/import-mirror.mjs
+node tools/import-mirror.mjs   # 下载 161 题中文题库 → data/exams/ai-103-zh-reference.json
+node tools/merge-zh.mjs        # 按模块对齐，把中文题干/选项/答案写进 data/exams/ai-103.json
 node tools/build-index.mjs
 ```
 
-会在本地生成 `data/exams/ai-103-zh-reference.json`，与 ExamTopics 那份互不覆盖：
+合并规则：两份题库同属一套题、按模块同序排列，所以先按「选项集合完全一致」找锚点（用最长递增子序列去掉乱序噪声），再把锚点之间等长的间隙按顺序配对；长度不等的间隙用英文片段 + `Agent1`/`Search1` 这类标识符打分，阈值不够就留空。最后再补一轮跨模块的全局精确匹配与图形题配对。
+
+被参考题库收录的题会拿到中文（当前 187 题中 138 题），其余保持英文，页面会自动回退。
+
+```powershell
+node tools/merge-zh.mjs --dry-run --report   # 只统计匹配结果，不写文件
+```
 
 | 文件 | 内容 | 案例研究 | 语言 |
 | --- | --- | --- | --- |
-| `ai-103.json` | ExamTopics 第 1 页，10 题 | ✅ 完整 | 英文（可用 `translate.mjs` 补中文） |
+| `ai-103.json` | 187 题（PDF 解析），含案例与截图 | ✅ 完整 | 参考题库可覆盖的部分为中文，其余英文 |
 | `ai-103-zh-reference.json` | 参考站点，161 题 | ❌ 源数据没有 | 中文题干 + 英文选项 |
 
 两个文件默认都不进公开仓库（见 `.gitignore`）。
@@ -153,9 +163,14 @@ node tools/translate.mjs data/exams/ai-103.json --engine openai
 # 使用 Google 公共接口（无需 key，但部分网络不可达；脚本会先做连通性探测）
 node tools/translate.mjs data/exams/ai-103.json --engine google
 
+# 使用 MyMemory 免费接口（无需 key；单次 ≤480 字符，按天限流量）
+node tools/translate.mjs data/exams/ai-103.json --engine mymemory --budget 5000
+
 # 强制重译前 20 题（例如换了术语表）
 node tools/translate.mjs data/exams/ai-103.json --force --limit 20
 ```
+
+`--engine mymemory` 会把长文本按句子切成 ≤480 字符的请求，按行保留段落结构；配额用完时会停下来并提示，已完成的片段都在缓存里，第二天用同样的命令继续即可。`--budget` 用来限制本次最多发送多少字符。
 
 翻译规则：保留 `Microsoft Foundry`、`Microsoft Entra ID`、`Agent1`、`SC_Agent1_Dev` 等产品名/标识符，
 保留 `<br>`、`<img>` 等标签与列表编号。译文缺失时页面自动回退英文，不会出现空白。

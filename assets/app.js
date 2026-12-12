@@ -179,6 +179,12 @@ function titleText(exam) {
   return preferred || b.en || b.zh || exam.code || exam.id;
 }
 
+function blockTitle(block) {
+  const b = blockOf(block);
+  const preferred = state.prefs.lang === 'zh' ? b.zh : b.en;
+  return preferred || b.en || b.zh;
+}
+
 /* ------------------------------------------------------------------- data */
 
 function normalizeQuestion(raw, index) {
@@ -492,6 +498,7 @@ function renderQuestionPage(view) {
         <span class="q-index">QUESTION ${q.number} / ${exam.questions.length}</span>
         ${q.topic ? `<span class="badge">Topic ${escapeHtml(q.topic)}</span>` : ''}
         <span class="badge">${escapeHtml(typeLabel(q))}</span>
+        ${lang !== 'en' && !hasZh(q.stem) ? '<span class="badge badge-muted" title="这道题还没有中文译文，显示英文原文">英文原文</span>' : ''}
         ${p.flagged ? '<span class="badge badge-warn">已标记</span>' : ''}
         <div class="q-toolbar">
           <div class="seg" role="group" aria-label="本题语言">
@@ -510,7 +517,7 @@ function renderQuestionPage(view) {
         <header class="case-head" data-action="toggle-case">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M8 10l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="t">案例研究 · Case study</span>
-          ${caseStudy.title.en ? `<span class="badge case-title">${escapeHtml(caseStudy.title.en)}</span>` : ''}
+          ${blockTitle(caseStudy.title) ? `<span class="badge case-title">${escapeHtml(blockTitle(caseStudy.title))}</span>` : ''}
           <span class="spacer"></span>
           <span class="case-note nowrap">C 折叠</span>
         </header>

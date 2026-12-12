@@ -169,6 +169,7 @@ h1, h2, h3 { letter-spacing: -0.01em; font-weight: 600; }
 .badge-ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .badge-warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .badge-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+.badge-muted { background: transparent; border-style: dashed; color: var(--ink-subtle, var(--ink-muted)); }
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px;

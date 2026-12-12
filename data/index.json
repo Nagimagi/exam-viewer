@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T16:30:28.771Z",
+  "updatedAt": "2026-12-12T17:01:51.111Z",
   "exams": [
     {
       "id": "ai-103",
@@ -9,7 +9,7 @@
       "provider": "Microsoft",
       "title": {
         "en": "AI-103 Developing AI Apps and Agents on Azure",
-        "zh": ""
+        "zh": "AI-103 在 Azure 上开发 AI 应用和代理"
       },
       "questionCount": 187,
       "caseStudyCount": 5,
