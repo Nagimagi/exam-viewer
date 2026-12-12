@@ -42,10 +42,11 @@ examviewer/
 │  ├─ import-pdf.mjs        # PDF → JSON（题目/案例/解析/截图）
 │  ├─ import-mirror.mjs     # 参考站点中文题库 → JSON
 │  ├─ merge-zh.mjs          # 把参考题库的中文合并进 PDF 题库
+│  ├─ extract-hotarea.mjs   # 识别截图题：OCR 选项 + 高亮答案
 │  ├─ translate.mjs         # 填充 zh 字段（Google / OpenAI 兼容 / MyMemory）
 │  ├─ build-index.mjs       # 重建 data/index.json
 │  ├─ serve.mjs             # 本地静态服务器
-│  └─ lib/                  # HTML/文本/PDF 解析（零依赖）
+│  └─ lib/                  # HTML/文本/PDF/PNG/OCR 解析（零依赖）
 └─ .github/workflows/pages.yml
 ```
 
@@ -79,6 +80,39 @@ node tools/build-index.mjs
 - 没有字母答案的题，用解析里的 `Box N:` / `Step N:` 还原参考答案。
 
 `--no-images` 跳过截图提取，`--text <file>` 复用已提取的文本（`tools/extract-pdf.mjs` 可单独导出文本）。
+
+## 识别截图题里的选项（Hot area）
+
+hotspot / drag & drop 的选项只存在于截图里，`extract-hotarea.mjs` 会把它们读成可点选的选项：
+
+```powershell
+node tools/extract-hotarea.mjs --dry-run --report   # 先看识别结果
+node tools/extract-hotarea.mjs                      # 写入 data/exams/ai-103.json
+node tools/build-index.mjs
+```
+
+流程（Windows 自带 OCR，无需 key、无需联网）：
+
+1. 用 `Windows.Media.Ocr` 把「Answer Area」截图按 3 倍放大后识别，得到文字行与坐标；
+2. 用像素分析找边框，把同一列、上下相邻的行归成一个下拉框（`Box 1`、`Box 2`…），左侧的标签文字作为字段名；
+3. 用像素分析找浅绿色高亮行（`RGB ≈ 196,227,196`），高亮所在行 = 正确答案；PDF 文本里的 `Box N: ...` 是权威值，两者互相校验；
+4. 对「For each statement, select Yes / No」表格，按行切出陈述句，选项固定为 Yes / No；
+5. drag & drop 题把左侧「Options」栏的方块文字当作选项池，再用 `Step N:` 答案做前缀匹配。
+
+识别结果写进 JSON 的 `hotAreas`：
+
+```json
+"hotAreas": {
+  "kind": "hotspot",              // hotspot | dragdrop | statements | text
+  "areas": [
+    { "label": "Deployment type", "options": ["Standard", "Global Standard", "Global Provisioned"], "answer": "Standard", "source": "pdf" }
+  ]
+}
+```
+
+`source` 说明答案来自哪里：`pdf`（PDF 文本命中选项）、`highlight`（绿色高亮）、`pdf-unverified`（PDF 有答案但没在选项里找到，已追加为选项）。查看器会把每个 area 渲染成下拉框，提交后按 area 逐个判分。
+
+OCR 结果缓存在 `tools/.cache/ocr/`，重跑只处理新图；`--scale` 控制放大倍数。识别不准的词会用题库自身的词表纠正（`Toot`→`Tool`、`A1`→`AI`、`Contnbutor`→`Contributor`）。
 
 ## 抓取新题
 
@@ -186,6 +220,7 @@ npm run refresh     # = scrape --pages all && translate && build-index
 ```powershell
 node tools/scrape.mjs --exam microsoft/ai-103 --pages all
 node tools/translate.mjs data/exams/ai-103.json --engine openai
+node tools/extract-hotarea.mjs
 node tools/build-index.mjs
 ```
 

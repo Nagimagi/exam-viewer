@@ -187,6 +187,20 @@ function blockTitle(block) {
 
 /* ------------------------------------------------------------------- data */
 
+function normalizeHotAreas(raw) {
+  if (!raw || !Array.isArray(raw.areas) || !raw.areas.length) return null;
+  const areas = raw.areas
+    .map((area, i) => ({
+      label: String(area.label || `Box ${i + 1}`),
+      options: Array.isArray(area.options) ? area.options.map((o) => String(o)).filter(Boolean) : [],
+      answer: String(area.answer || ''),
+      source: String(area.source || ''),
+    }))
+    .filter((area) => area.options.length || area.answer);
+  if (!areas.length) return null;
+  return { kind: String(raw.kind || 'hotspot'), areas };
+}
+
 function normalizeQuestion(raw, index) {
   const choices = Array.isArray(raw.choices)
     ? raw.choices.map((c, i) => ({
@@ -208,6 +222,7 @@ function normalizeQuestion(raw, index) {
     stem: blockOf(raw.stem),
     explanation: blockOf(raw.explanation),
     choices,
+    hotAreas: normalizeHotAreas(raw.hotAreas),
     answer: {
       letters,
       text: blockOf(raw.answer?.text),
@@ -268,7 +283,8 @@ function examStats(exam) {
 
 function progressFor(examId, qid) {
   const exam = (state.progress[examId] ||= {});
-  if (!exam[qid]) exam[qid] = { selected: [], checked: false, correct: false, revealed: false, flagged: false, lang: null };
+  if (!exam[qid]) exam[qid] = { selected: [], hot: {}, checked: false, correct: false, revealed: false, flagged: false, lang: null };
+  if (!exam[qid].hot) exam[qid].hot = {};
   return exam[qid];
 }
 
@@ -280,7 +296,7 @@ function questionStatus(examId, qid) {
   if (p.checked && p.correct) return { status: 'correct', flagged: Boolean(p.flagged) };
   if (p.checked) return { status: 'wrong', flagged: Boolean(p.flagged) };
   if (p.revealed) return { status: 'seen', flagged: Boolean(p.flagged) };
-  if (p.selected?.length) return { status: 'seen', flagged: Boolean(p.flagged) };
+  if (p.selected?.length || Object.keys(p.hot || {}).length) return { status: 'seen', flagged: Boolean(p.flagged) };
   return { status: '', flagged: Boolean(p.flagged) };
 }
 
@@ -526,6 +542,8 @@ function renderQuestionPage(view) {
 
       <article class="stem">${renderBlock(q.stem, lang)}</article>
 
+      ${renderHotAreas(q, p, revealed)}
+
       <div class="choices" role="group" aria-label="选项" data-multi="${isMulti ? 1 : 0}">
         ${q.choices.map((c) => {
           const selected = p.selected.includes(c.key);
@@ -546,10 +564,10 @@ function renderQuestionPage(view) {
       </div>
 
       <div class="q-toolbar" style="gap:8px">
-        ${!checked && q.choices.length ? `<button class="btn btn-primary" data-action="submit">提交答案 <span class="mono small" style="opacity:.7">Enter</span></button>` : ''}
-        ${!revealed ? `<button class="btn ${q.choices.length ? 'btn-outline' : 'btn-primary'}" data-action="reveal">${q.choices.length ? '显示答案' : '查看参考答案'}</button>` : ''}
+        ${!checked && (q.choices.length || q.hotAreas) ? `<button class="btn btn-primary" data-action="submit">提交答案 <span class="mono small" style="opacity:.7">Enter</span></button>` : ''}
+        ${!revealed ? `<button class="btn ${q.choices.length || q.hotAreas ? 'btn-outline' : 'btn-primary'}" data-action="reveal">${q.choices.length || q.hotAreas ? '显示答案' : '查看参考答案'}</button>` : ''}
         ${revealed ? '<button class="btn btn-primary" data-action="next">下一题 →</button>' : ''}
-        ${checked || p.selected.length || p.revealed ? '<button class="btn btn-ghost" data-action="reset">重置</button>' : ''}
+        ${checked || p.selected.length || Object.keys(p.hot || {}).length || p.revealed ? '<button class="btn btn-ghost" data-action="reset">重置</button>' : ''}
       </div>
 
       ${revealed ? renderAnswer(q, p, lang) : ''}
@@ -585,8 +603,41 @@ function typeLabel(q) {
   return map[q.type] || (q.multi ? '多选题' : '单选题');
 }
 
-function renderAnswer(q, p, lang) {
-  const letters = q.answer.letters;
+function renderHotAreas(q, p, revealed) {
+  const hot = q.hotAreas;
+  if (!hot || hot.kind === 'text') return '';
+
+  const rows = hot.areas.map((area, index) => {
+    const chosen = p.hot?.[index] || '';
+    const hasOptions = area.options.length >= 2;
+    const control = hasOptions
+      ? `<select class="select" data-hot="${index}" ${revealed ? 'disabled' : ''}>
+           <option value="">— 选择 —</option>
+           ${area.options.map((option) => `<option value="${escapeHtml(option)}" ${chosen === option ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}
+         </select>`
+      : `<span class="small muted">${revealed && area.answer ? escapeHtml(area.answer) : '—'}</span>`;
+
+    let mark = '';
+    if (revealed && area.answer) {
+      if (!chosen) mark = `<span class="badge badge-ok">${escapeHtml(area.answer)}</span>`;
+      else if (chosen === area.answer) mark = '<span class="badge badge-ok">✓</span>';
+      else mark = `<span class="badge badge-danger">✗</span><span class="badge badge-ok">${escapeHtml(area.answer)}</span>`;
+    }
+
+    return `<div class="hot-row">
+      <span class="hot-label">${escapeHtml(area.label)}</span>
+      ${control}
+      <span class="hot-mark">${mark}</span>
+    </div>`;
+  }).join('');
+
+  return `<section class="hot-area">
+    <div class="section-label">选项 · Hot area</div>
+    ${rows}
+  </section>`;
+}
+
+function renderAnswer(q, p, lang) {  const letters = q.answer.letters;
   const hasLetters = letters.length > 0;
   const correct = p.checked ? p.correct : null;
   const answerBlock = blockOf(q.answer.text);
@@ -707,8 +758,21 @@ function submitAnswer() {
   const exam = state.exams.get(state.route.examId);
   const q = exam.questions.find((x) => x.number === state.route.number);
   if (!q) return;
-  if (!q.choices.length) { revealAnswer(); return; }
+  if (!q.choices.length && !q.hotAreas) { revealAnswer(); return; }
   const p = progressFor(exam.id, q.id);
+
+  if (!q.choices.length && q.hotAreas) {
+    const chosen = q.hotAreas.areas.map((area, index) => (area.answer ? (p.hot?.[index] || '') : ''));
+    if (!chosen.some(Boolean)) { toast('先选择一个选项'); return; }
+    p.checked = true;
+    p.revealed = true;
+    p.correct = q.hotAreas.areas.every((area, index) => !area.answer || (p.hot?.[index] || '') === area.answer);
+    saveProgress();
+    renderQuestionPage($('#view'));
+    if (p.correct) toast('回答正确');
+    return;
+  }
+
   if (!p.selected.length && q.answer.letters.length) { toast('先选择一个选项'); return; }
   p.checked = true;
   p.revealed = true;
@@ -738,6 +802,7 @@ function resetQuestion() {
   if (!q) return;
   const p = progressFor(exam.id, q.id);
   p.selected = [];
+  p.hot = {};
   p.checked = false;
   p.correct = false;
   p.revealed = false;
@@ -868,8 +933,22 @@ function bindEvents() {
     if (file) await doImportWith(() => importFromFile(file));
   });
 
-  $('#view').addEventListener('click', (e) => {
-    const target = e.target.closest('[data-action]');
+  $('#view').addEventListener('change', (e) => {
+    const select = e.target.closest('[data-hot]');
+    if (!select) return;
+    const exam = state.exams.get(state.route.examId);
+    const q = exam?.questions.find((x) => x.number === state.route.number);
+    if (!q) return;
+    const p = progressFor(exam.id, q.id);
+    const index = Number(select.dataset.hot);
+    const value = select.value;
+    if (value) p.hot[index] = value;
+    else delete p.hot[index];
+    saveProgress();
+    refreshGrid();
+  });
+
+  $('#view').addEventListener('click', (e) => {    const target = e.target.closest('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
     if (action === 'import') { openImportDialog(); return; }
