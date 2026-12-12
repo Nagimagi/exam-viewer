@@ -71,8 +71,38 @@ test('keeps hyphenated words and strips the watermark', () => {
   assert.doesNotMatch(caseStudies[0].body.en, /To start the case study/);
 });
 
-test('parses hotspot box answers, letters and explanations', () => {
-  const exam = toExamJson(parseExamText(DUMP));
+test('handles code options printed before the letter', () => {
+  const dump = `Plan and manage an Azure AI solution
+Testlet 1
+Case Study
+This is a case study.
+To display the first question in this case study, select the "Question" button to return to the question.
+Overview
+Fabrikam.
+QUESTION 1
+You need to pick the right tool choice.
+What should you add?
+tool_choice={“required”}
+A.
+tool_choice={“auto”}
+B.
+Correct Answer: A
+Section: (none)
+Explanation/Reference:
+Explanation:
+Because the required tool choice forces a call.
+`;
+  const exam = toExamJson(parseExamText(dump));
+  const q = exam.questions[0];
+  assert.equal(q.stem.en, 'You need to pick the right tool choice. What should you add?');
+  assert.deepEqual(q.choices.map((c) => [c.key, c.text.en]), [
+    ['A', 'tool_choice={“required”}'],
+    ['B', 'tool_choice={“auto”}'],
+  ]);
+  assert.deepEqual(q.answer.letters, ['A']);
+});
+
+test('parses hotspot box answers, letters and explanations', () => {  const exam = toExamJson(parseExamText(DUMP));
   const [q1, q2, q3] = exam.questions;
   assert.equal(q1.type, 'hotspot');
   assert.deepEqual(q1.answer.letters, []);

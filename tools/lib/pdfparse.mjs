@@ -74,6 +74,21 @@ function reflow(lines, { headings = true, breakBefore = [] } = {}) {
 }
 
 function parseOptions(lines) {
+  const markerOnly = lines.map((line, i) => (/^[A-H]\.\s*$/.test(line) ? i : -1)).filter((i) => i >= 0);
+
+  // Some code-option questions print the text first and the letter after it:
+  //   tool_choice={“required”}
+  //   A.
+  if (markerOnly.length >= 2) {
+    const first = markerOnly[0];
+    const stemLines = lines.slice(0, Math.max(0, first - 1));
+    const choices = markerOnly.map((idx) => ({
+      key: lines[idx].trim()[0],
+      text: (lines[idx - 1] || '').trim(),
+    }));
+    return { stemLines, choices };
+  }
+
   const choices = [];
   const stemLines = [];
   let inOptions = false;

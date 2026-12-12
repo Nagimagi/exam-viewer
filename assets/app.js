@@ -586,8 +586,8 @@ function renderAnswer(q, p, lang) {
   const images = q.answer.images.map((src) => `<img src="${escapeHtml(src)}" alt="answer" loading="lazy">`).join('');
   const answerText = hasText
     ? renderBlock(q.answer.text, lang)
-    : (!q.answer.images.length
-      ? (hasLetters ? `<div class="mono" style="font-size:14px">${escapeHtml(letters.join(' '))}</div>` : '<span class="muted">该题官方未给出可机读答案</span>')
+    : (!q.answer.images.length && !hasLetters
+      ? '<span class="muted">该题官方未给出可机读答案</span>'
       : '');
   const showBody = Boolean(answerText || images);
   const votes = q.votes.length
