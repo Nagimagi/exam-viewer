@@ -338,7 +338,27 @@ function render() {
   if (state.route.name === 'question') renderQuestionPage(view);
   else if (state.route.name === 'exam') renderExamPage(view);
   else renderHome(view);
+  attachImageFallbacks();
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/** Screenshots live in data/exams/<id>-assets and are not always deployed. */
+function attachImageFallbacks() {
+  for (const img of $$('#view img')) {
+    if (img.dataset.fallbackBound) continue;
+    img.dataset.fallbackBound = '1';
+    const mark = () => {
+      if (img.dataset.missing) return;
+      img.dataset.missing = '1';
+      img.classList.add('img-missing');
+      const note = document.createElement('p');
+      note.className = 'img-missing-note';
+      note.textContent = '这张截图没有随题库一起发布（图片在本地 data/exams/ai-103-assets 目录），用本地服务器打开即可看到。';
+      img.insertAdjacentElement('afterend', note);
+    };
+    if (img.complete && img.naturalWidth === 0) mark();
+    else img.addEventListener('error', mark, { once: true });
+  }
 }
 
 function renderCrumbs() {
@@ -605,7 +625,15 @@ function typeLabel(q) {
 
 function renderHotAreas(q, p, revealed) {
   const hot = q.hotAreas;
-  if (!hot || hot.kind === 'text') return '';
+  if (!hot) {
+    const visual = q.type === 'hotspot' || q.type === 'dragdrop';
+    if (!visual || !/<img/i.test(q.stem.en)) return '';
+    return `<section class="hot-area">
+      <div class="section-label">选项 · Hot area</div>
+      <p class="small muted hot-hint">这份题库还没有解析截图里的选项。用 <span class="mono">node tools/extract-hotarea.mjs</span> 生成新数据后重新导入，就会出现下拉选项。</p>
+    </section>`;
+  }
+  if (hot.kind === 'text') return '';
 
   const rows = hot.areas.map((area, index) => {
     const chosen = p.hot?.[index] || '';
@@ -637,7 +665,8 @@ function renderHotAreas(q, p, revealed) {
   </section>`;
 }
 
-function renderAnswer(q, p, lang) {  const letters = q.answer.letters;
+function renderAnswer(q, p, lang) {
+  const letters = q.answer.letters;
   const hasLetters = letters.length > 0;
   const correct = p.checked ? p.correct : null;
   const answerBlock = blockOf(q.answer.text);

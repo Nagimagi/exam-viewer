@@ -18,7 +18,7 @@ import { decodePng } from './lib/png.mjs';
 import { ocrCrops, ocrImages, lineBox } from './lib/ocr.mjs';
 import { buildListGroups, findRectangles, insideRect } from './lib/boxes.mjs';
 import {
-  buildAreas, buildDragAreas, buildVocabulary, bestMatch, clusterOptionLines, correctText, isUsableLabel,
+  buildAreas, buildDragAreas, buildVocabulary, bestMatch, clusterOptionLines, correctText, isUsableLabel, tidyLabel,
   findLabel, findStatementRows, findTintedBands, highlightedLines, parseBoxAnswers,
 } from './lib/hotarea.mjs';
 
@@ -223,8 +223,8 @@ for (const q of visual) {
     if (!group) continue;
     const label = findLabel({ x: group.x, y: group.y, bottom: group.bottom, lines: [] }, outsideLines);
     if (!label) continue;
-    const cleaned = vocabulary ? correctText(label, vocabulary) : label;
-    if (isUsableLabel(cleaned)) area.label = cleaned.replace(/[:\uFF1A]\s*$/, '');
+    const cleaned = vocabulary ? correctText(tidyLabel(label), vocabulary, { loose: true }) : tidyLabel(label);
+    if (isUsableLabel(cleaned)) area.label = tidyLabel(cleaned);
   }
 
   q.hotAreas = { kind: 'hotspot', areas };

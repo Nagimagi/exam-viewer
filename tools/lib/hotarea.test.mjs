@@ -202,12 +202,32 @@ test('repairs OCR slips against the bank vocabulary', () => {
     'Assign the Storage Blob Data Contributor role.',
     'Azure AI Search is used by the tenant.',
     'Azure AI Search and the tenant.',
+    'Users ask the agent questions during chat.',
+    'The agent answers chat messages.',
   ]);
 
   assert.equal(correctText('Select Toot call and set Action to Block.', vocabulary), 'Select Tool call and set Action to Block.');
-  assert.equal(correctText('Data Contnbutor rote', vocabulary), 'Data Contributor role');
+  assert.equal(correctText('Data Contnbutor role', vocabulary), 'Data Contributor role');
   assert.equal(correctText('Azure A1 Search', vocabulary), 'Azure AI Search');
   assert.equal(correctText('tenant/8d3591aa-96b8-4737-ad09-OOf9b1ed35ad', vocabulary), 'tenant/8d3591aa-96b8-4737-ad09-00f9b1ed35ad');
+});
+
+test('leaves real words alone, including plurals and acronyms', () => {
+  const vocabulary = buildVocabulary([
+    'Users ask the agent questions during chat.',
+    'The agent answers chat messages.',
+    'Run the filter and the alert.',
+    'Run the filter and the alert.',
+    'The queue holds work items.',
+    'The queue and the queue again.',
+    'An ICS calendar invite is sent.',
+    'An ICS calendar invite is created.',
+  ]);
+
+  assert.equal(correctText('during chats. use the', vocabulary, { loose: true }), 'during chats. use the');
+  assert.equal(correctText('Send an alerts', vocabulary), 'Send an alerts');
+  assert.equal(correctText('Storage Queue Data', vocabulary), 'Storage Queue Data');
+  assert.equal(correctText('e na ICS', vocabulary), 'e na ICS');
 });
 
 test('drops code-like labels but keeps readable ones', () => {

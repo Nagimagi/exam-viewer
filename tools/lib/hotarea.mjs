@@ -243,13 +243,26 @@ function fixConfusables(word, vocabulary) {
 
 /**
  * Repair a word that does not occur in the corpus but is one or two edits away
- * from a frequent word. Only applied to words of the same length ±1 and to
- * candidates that appear at least twice, which keeps real words untouched.
+ * from a frequent word. The default limit is one edit for short words, two for
+ * longer ones; `loose` allows two edits everywhere, which is only used for
+ * prose (labels, statements) where a wrong repair cannot change an answer.
  */
-export function correctWord(word, vocabulary) {
+const SUFFIXES = ['s', 'es', 'ed', 'ing', 'ly'];
+
+function hasKnownStem(lower, vocabulary) {
+  for (const suffix of SUFFIXES) {
+    if (!lower.endsWith(suffix) || lower.length - suffix.length < 3) continue;
+    if (vocabulary.has(lower.slice(0, -suffix.length))) return true;
+  }
+  return false;
+}
+
+export function correctWord(word, vocabulary, { loose = false } = {}) {
   if (!word) return word;
   const lower = word.toLowerCase();
   if (vocabulary.has(lower)) return word;
+  // Inflected forms of a known word are real words ("chats", "filters").
+  if (hasKnownStem(lower, vocabulary)) return word;
 
   if (/[^A-Za-z]/.test(word)) {
     const fixed = fixConfusables(word, vocabulary);
@@ -258,14 +271,22 @@ export function correctWord(word, vocabulary) {
   }
   if (word.length < 3) return word;
 
-  const limit = word.length <= 5 ? 1 : 2;
+  const limit = loose || word.length >= 6 ? 2 : 1;
   let best = null;
   for (const [candidate, count] of vocabulary) {
     if (count < 2) continue;
+    if (candidate.length < 4) continue;
     if (Math.abs(candidate.length - lower.length) > 1) continue;
     if (candidate[0] !== lower[0]) continue;
+    // Plurals are real words: never trade "filters" for "filter" or back.
+    if (lower.replace(/s$/, '') === candidate || candidate.replace(/s$/, '') === lower) continue;
+    // Acronyms (ICS, AI) are not typo targets for ordinary words.
+    if (candidate === candidate.toUpperCase() && word !== word.toUpperCase()) continue;
     const distance = editDistance(lower, candidate);
     if (distance > limit) continue;
+    // Two-edit repairs need a shared start, otherwise "chats" becomes "costs";
+    // long words may still share only the first letter ("Dtagnosttc").
+    if (distance >= 2 && lower.slice(0, 2) !== candidate.slice(0, 2) && lower.length < 9) continue;
     if (!best || distance < best.distance || (distance === best.distance && count > best.count)) {
       best = { candidate, distance, count };
     }
@@ -280,7 +301,7 @@ export function correctWord(word, vocabulary) {
 
 const HEX_LIKE = /^(?:[a-z]+\/)?[0-9a-fA-FOoIl-]{8,}$/;
 
-export function correctText(text, vocabulary) {
+export function correctText(text, vocabulary, { loose = false } = {}) {
   return String(text || '')
     .split(/(\s+)/)
     .map((token) => {
@@ -293,7 +314,7 @@ export function correctText(text, vocabulary) {
         const fixed = word.replace(/O/g, '0').replace(/[oI]/g, '0').replace(/l/g, '1');
         if (HEX_LIKE.test(fixed)) word = fixed;
       } else if (vocabulary) {
-        word = correctWord(word, vocabulary);
+        word = correctWord(word, vocabulary, { loose });
       }
       return word + trailing;
     })
@@ -319,6 +340,15 @@ export function isUsableLabel(text) {
   if (/(^|\s)\S{1,2}\s*[:.]$/.test(value)) return false;
   if (/[.]$/.test(value)) return false;
   return /[a-z]{3}/i.test(value);
+}
+
+/** Drop the dropdown-arrow leftovers OCR picks up after a field label. */
+export function tidyLabel(text) {
+  return cleanOptionText(text)
+    .replace(/[\s:|.]+$/, '')
+    .replace(/\s+[a-z]\s*$/i, '')
+    .replace(/\s*[:：]\s*$/, '')
+    .trim();
 }
 
 /**
@@ -377,8 +407,8 @@ export function buildAreas({ groups, lines, highlighted, pdfAnswers = [], vocabu
 
     const corrected = vocabulary ? texts.map((text) => correctText(text, vocabulary)) : texts;
     const correctedAnswer = vocabulary && answer ? correctText(answer, vocabulary) : answer;
-    const rawLabel = cleanOptionText(label).replace(/[:：]\s*$/, '');
-    const cleanedLabel = vocabulary ? correctText(rawLabel, vocabulary) : rawLabel;
+    const rawLabel = tidyLabel(label);
+    const cleanedLabel = vocabulary ? correctText(rawLabel, vocabulary, { loose: true }) : rawLabel;
 
     areas.push({
       label: isUsableLabel(cleanedLabel) ? cleanedLabel : `Box ${index + 1}`,

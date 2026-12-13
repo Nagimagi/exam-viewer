@@ -222,6 +222,19 @@ h1, h2, h3 { letter-spacing: -0.01em; font-weight: 600; }
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.hot-hint { margin: 0; line-height: 1.5; }
+.hot-hint .mono { color: var(--ink); }
+
+.img-missing { display: none; }
+.img-missing-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-ctrl);
+  color: var(--ink-subtle);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .hot-mark { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .select {
   width: 100%;
